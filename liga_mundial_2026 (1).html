@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Liga Mundial FIFA 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --verde:#00C87A;--verde-dark:#00A060;--verde-dim:rgba(0,200,122,0.12);
+  --rojo:#E24B4A;--rojo-dim:rgba(226,75,74,0.12);
+  --amarillo:#EF9F27;--amarillo-dim:rgba(239,159,39,0.12);
+  --bg:#0e1117;--bg2:#161b24;--bg3:#1e2530;
+  --border:rgba(255,255,255,0.08);--text:#f0f2f5;--muted:#7a8a9a;--radius:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;}
+header{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100;}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:2px;color:var(--verde);}
+.user-badge{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:0.4rem 1rem;font-size:0.85rem;color:var(--muted);cursor:pointer;transition:all 0.2s;}
+.user-badge:hover{border-color:var(--verde);color:var(--text);}
+.user-badge span{color:var(--verde);font-weight:600;}
+nav{background:var(--bg2);border-bottom:1px solid var(--border);display:flex;overflow-x:auto;}
+nav button{background:none;border:none;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:0.85rem;font-weight:500;padding:1rem 1.25rem;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all 0.2s;}
+nav button:hover{color:var(--text);}
+nav button.active{color:var(--verde);border-bottom-color:var(--verde);}
+main{max-width:900px;margin:0 auto;padding:1.5rem 1rem 4rem;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:1rem;}
+.card-title{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:1.5px;color:var(--verde);margin-bottom:1rem;}
+
+/* LOGIN */
+#login-screen{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;align-items:center;justify-content:center;}
+.login-box{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:2.5rem;width:100%;max-width:380px;text-align:center;}
+.login-box h1{font-family:'Bebas Neue',sans-serif;font-size:2.2rem;letter-spacing:3px;color:var(--verde);margin-bottom:0.25rem;}
+.login-box p.subtitle{color:var(--muted);font-size:0.9rem;margin-bottom:2rem;}
+.login-box input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:0.75rem 1rem;font-family:'DM Sans',sans-serif;font-size:1rem;color:var(--text);margin-bottom:0.65rem;text-align:left;}
+.login-box input.pin-field{font-size:1.2rem;letter-spacing:6px;text-align:center;}
+.login-box input:focus{outline:none;border-color:var(--verde);}
+.btn{display:inline-block;padding:0.75rem 2rem;border-radius:8px;font-family:'DM Sans',sans-serif;font-weight:600;font-size:0.95rem;cursor:pointer;border:none;transition:all 0.2s;}
+.btn-verde{background:var(--verde);color:#000;width:100%;}
+.btn-verde:hover{background:var(--verde-dark);}
+.btn-verde:disabled{opacity:0.4;cursor:not-allowed;}
+.btn-sm{padding:0.4rem 1rem;font-size:0.8rem;border-radius:6px;}
+.login-error{color:var(--rojo);font-size:0.82rem;margin-top:0.5rem;min-height:1.2em;}
+.switch-link{margin-top:1rem;font-size:0.82rem;color:var(--muted);}
+.switch-link span{color:var(--verde);cursor:pointer;text-decoration:underline;}
+.input-hint{font-size:0.75rem;color:var(--muted);text-align:left;margin-bottom:0.65rem;margin-top:-0.35rem;padding:0 0.2rem;}
+
+/* STATUS */
+.status-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;}
+.ai-badge{font-size:0.72rem;background:rgba(0,200,122,0.1);border:1px solid rgba(0,200,122,0.3);color:var(--verde);padding:0.2rem 0.6rem;border-radius:20px;display:inline-flex;align-items:center;gap:4px;}
+.ai-dot{width:6px;height:6px;background:var(--verde);border-radius:50%;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:0.4}50%{opacity:1}}
+.last-update{font-size:0.75rem;color:var(--muted);}
+.filter-tabs{display:flex;gap:0.5rem;flex-wrap:wrap;}
+.filter-tab{background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:0.3rem 0.9rem;font-size:0.78rem;color:var(--muted);cursor:pointer;transition:all 0.2s;}
+.filter-tab.active{background:var(--verde-dim);border-color:var(--verde);color:var(--verde);font-weight:600;}
+
+/* PARTIDOS */
+.day-header{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:2px;color:var(--muted);margin:1.5rem 0 0.75rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border);}
+.match-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.25rem;margin-bottom:0.75rem;transition:border-color 0.2s;}
+.match-card.locked{border-color:rgba(226,75,74,0.2);}
+.match-card.exact{border-color:rgba(0,200,122,0.35);}
+.match-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:0.75rem;gap:0.5rem;}
+.match-teams{font-weight:600;font-size:1rem;}
+.match-meta{font-size:0.75rem;color:var(--muted);margin-top:2px;}
+.locked-badge{background:var(--rojo-dim);color:var(--rojo);font-size:0.7rem;font-weight:600;padding:0.2rem 0.6rem;border-radius:20px;white-space:nowrap;}
+.open-badge{background:var(--verde-dim);color:var(--verde);font-size:0.7rem;font-weight:600;padding:0.2rem 0.6rem;border-radius:20px;white-space:nowrap;}
+.score-row{display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;}
+.score-team{flex:1;min-width:70px;text-align:center;font-size:0.8rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.score-inputs{display:flex;align-items:center;gap:0.5rem;flex-shrink:0;}
+.score-inputs input{width:50px;text-align:center;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:0.5rem;font-size:1.1rem;font-weight:600;color:var(--text);font-family:'DM Sans',sans-serif;}
+.score-inputs input:focus{outline:none;border-color:var(--verde);}
+.score-inputs input:disabled{opacity:0.3;cursor:not-allowed;background:var(--bg);}
+.score-inputs .sep{font-size:1.2rem;color:var(--muted);}
+.save-btn{background:var(--verde);color:#000;border:none;border-radius:6px;padding:0.5rem 1rem;font-family:'DM Sans',sans-serif;font-weight:600;font-size:0.82rem;cursor:pointer;transition:all 0.2s;flex-shrink:0;}
+.save-btn:hover{background:var(--verde-dark);}
+.real-result{font-size:0.8rem;color:var(--amarillo);font-weight:700;background:var(--amarillo-dim);padding:0.2rem 0.6rem;border-radius:6px;}
+.punt-3{background:var(--verde-dim);color:var(--verde);font-size:0.72rem;font-weight:700;padding:0.2rem 0.6rem;border-radius:20px;}
+.punt-1{background:var(--amarillo-dim);color:var(--amarillo);font-size:0.72rem;font-weight:700;padding:0.2rem 0.6rem;border-radius:20px;}
+.punt-0{background:var(--rojo-dim);color:var(--rojo);font-size:0.72rem;font-weight:700;padding:0.2rem 0.6rem;border-radius:20px;}
+
+/* CLASIFICACION */
+.tabla-cls{width:100%;border-collapse:collapse;font-size:0.9rem;}
+.tabla-cls th{text-align:left;padding:0.6rem 0.75rem;color:var(--muted);font-size:0.72rem;font-weight:600;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid var(--border);}
+.tabla-cls td{padding:0.75rem;border-bottom:1px solid var(--border);}
+.tabla-cls tr:last-child td{border-bottom:none;}
+.tabla-cls tr:hover td{background:var(--bg3);}
+.pos-num{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;color:var(--muted);}
+.pos-gold{color:#FFD700;}
+.pos-silver{color:#C0C0C0;}
+.pos-bronze{color:#CD7F32;}
+.pts-big{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;color:var(--verde);}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:0.75rem;margin-bottom:1.5rem;}
+.stat-box{background:var(--bg3);border-radius:8px;padding:1rem;text-align:center;}
+.stat-num{font-family:'Bebas Neue',sans-serif;font-size:2rem;}
+.stat-label{font-size:0.72rem;color:var(--muted);margin-top:0.25rem;}
+.player-stats-row{display:flex;align-items:center;gap:1rem;padding:0.75rem 0;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.player-stats-row:last-child{border-bottom:none;}
+.player-tag{font-weight:600;min-width:90px;font-size:0.9rem;}
+.bar-wrap{flex:1;min-width:120px;}
+.bar-row{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;background:var(--bg3);}
+.bar-exact{background:var(--verde);}
+.bar-winner{background:var(--amarillo);}
+.bar-miss{background:rgba(226,75,74,0.3);flex:1;}
+.bar-labels{display:flex;gap:0.75rem;margin-top:0.35rem;font-size:0.7rem;color:var(--muted);}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;}
+
+/* ADMIN */
+.admin-input-row{display:flex;gap:0.75rem;margin-bottom:0.75rem;flex-wrap:wrap;}
+.admin-input-row input,.admin-input-row select{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:0.6rem 0.9rem;font-family:'DM Sans',sans-serif;font-size:0.9rem;color:var(--text);flex:1;min-width:120px;}
+.admin-input-row input:focus,.admin-input-row select:focus{outline:none;border-color:var(--verde);}
+.section-label{font-weight:600;margin-bottom:0.75rem;font-size:0.9rem;color:var(--text);}
+.divider{height:1px;background:var(--border);margin:1.5rem 0;}
+
+/* TOAST */
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--bg2);border:1px solid var(--verde);border-radius:10px;padding:0.75rem 1.25rem;font-size:0.88rem;color:var(--text);z-index:9999;animation:fadeIn 0.3s ease;max-width:300px;box-shadow:0 4px 24px rgba(0,0,0,0.4);}
+.toast.error{border-color:var(--rojo);}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.loader{text-align:center;padding:3rem;color:var(--muted);}
+.loader-spin{display:inline-block;width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--verde);border-radius:50%;animation:spin 0.8s linear infinite;margin-bottom:1rem;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.no-data{text-align:center;padding:3rem;color:var(--muted);font-size:0.9rem;line-height:1.8;}
+.hidden{display:none!important;}
+@media(max-width:600px){main{padding:1rem 0.75rem 4rem}.score-team{font-size:0.75rem;min-width:60px}.score-inputs input{width:44px}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div style="font-size:2.5rem;margin-bottom:0.5rem">⚽</div>
+    <h1>MUNDIAL 2026</h1>
+
+    <!-- VISTA: LOGIN -->
+    <div id="view-login">
+      <p class="subtitle">Liga de amigos · Introduce tu PIN</p>
+      <input type="password" id="pin-input" class="pin-field" placeholder="· · · · ·" maxlength="6" autocomplete="off">
+      <button class="btn btn-verde" onclick="doLogin()">Entrar</button>
+      <p class="login-error" id="login-error"></p>
+      <p class="switch-link">¿Primera vez? <span onclick="showView('register')">Crear cuenta</span></p>
+    </div>
+
+    <!-- VISTA: REGISTRO -->
+    <div id="view-register" class="hidden">
+      <p class="subtitle">Crea tu cuenta</p>
+      <input type="text" id="reg-name" placeholder="Tu nombre" maxlength="30" autocomplete="off">
+      <input type="password" id="reg-pin" class="pin-field" placeholder="Elige un PIN" maxlength="6" autocomplete="off">
+      <p class="input-hint">Solo números, mínimo 4 dígitos. Recuérdalo bien.</p>
+      <input type="password" id="reg-pin2" class="pin-field" placeholder="Repite el PIN" maxlength="6" autocomplete="off">
+      <input type="text" id="reg-admin-code" placeholder="Código admin (solo si eres admin)" maxlength="30" autocomplete="off" style="letter-spacing:0">
+      <p class="input-hint">Déjalo vacío si eres jugador normal.</p>
+      <button class="btn btn-verde" onclick="doRegister()">Crear cuenta</button>
+      <p class="login-error" id="register-error"></p>
+      <p class="switch-link">¿Ya tienes cuenta? <span onclick="showView('login')">Entrar</span></p>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <header>
+    <div class="logo">⚽ Mundial 26</div>
+    <div style="display:flex;align-items:center;gap:0.75rem">
+      <span class="ai-badge"><span class="ai-dot"></span>Auto</span>
+      <div class="user-badge" onclick="doLogout()">👤 <span id="user-label"></span> · Salir</div>
+    </div>
+  </header>
+  <nav>
+    <button class="active" onclick="showTab('partidos',this)">🗓 Partidos</button>
+    <button onclick="showTab('clasificacion',this)">🏆 Clasificación</button>
+    <button onclick="showTab('estadisticas',this)">📊 Estadísticas</button>
+    <button id="admin-nav" class="hidden" onclick="showTab('admin',this)">⚙️ Admin</button>
+  </nav>
+  <main>
+
+    <!-- PARTIDOS -->
+    <div id="tab-partidos">
+      <div class="status-bar">
+        <div class="filter-tabs" id="fase-filters">
+          <div class="filter-tab active" onclick="setFaseFilter('all',this)">Todos</div>
+          <div class="filter-tab" onclick="setFaseFilter('Fase de grupos',this)">Grupos</div>
+          <div class="filter-tab" onclick="setFaseFilter('Octavos de final',this)">Octavos</div>
+          <div class="filter-tab" onclick="setFaseFilter('Cuartos de final',this)">Cuartos</div>
+          <div class="filter-tab" onclick="setFaseFilter('Semifinal',this)">Semis</div>
+          <div class="filter-tab" onclick="setFaseFilter('Final',this)">Final</div>
+        </div>
+        <div class="last-update" id="last-update-label"></div>
+      </div>
+      <div id="matches-container">
+        <div class="loader"><div class="loader-spin"></div><br>Cargando...</div>
+      </div>
+    </div>
+
+    <!-- CLASIFICACION -->
+    <div id="tab-clasificacion" class="hidden">
+      <div class="card">
+        <div class="card-title">🏆 Tabla de clasificación</div>
+        <table class="tabla-cls">
+          <thead><tr>
+            <th>Pos</th><th>Jugador</th><th>Pts</th>
+            <th title="Exactos">🎯</th><th title="Ganador">✔️</th><th title="Fallos">❌</th><th>Pred.</th>
+          </tr></thead>
+          <tbody id="tabla-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ESTADISTICAS -->
+    <div id="tab-estadisticas" class="hidden">
+      <div id="stats-container">
+        <div class="no-data">Sin datos todavía. ¡Empieza a predecir!</div>
+      </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="tab-admin" class="hidden">
+      <div class="card">
+        <div class="card-title">⚙️ Panel de administración</div>
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:1.5rem">Los resultados se actualizan automáticamente con IA al abrir la web. Aquí puedes forzar la sync o añadir partidos manualmente.</p>
+
+        <div class="section-label">🤖 Control IA</div>
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.5rem">
+          <button class="btn btn-verde" onclick="runAIFullSync()">🔄 Sincronizar todo</button>
+          <button class="btn btn-verde" style="background:var(--bg3);color:var(--text);border:1px solid var(--border)" onclick="runAIResultsOnly()">📡 Solo resultados</button>
+        </div>
+
+        <div class="divider"></div>
+        <div class="section-label">➕ Añadir partido manualmente</div>
+        <div class="admin-input-row">
+          <input type="date" id="a-fecha">
+          <input type="time" id="a-hora">
+          <input type="text" id="a-local" placeholder="Equipo local">
+          <input type="text" id="a-visitante" placeholder="Equipo visitante">
+        </div>
+        <div class="admin-input-row">
+          <select id="a-fase">
+            <option>Fase de grupos</option><option>Octavos de final</option>
+            <option>Cuartos de final</option><option>Semifinal</option><option>Final</option>
+          </select>
+          <input type="text" id="a-estadio" placeholder="Estadio (opcional)">
+          <button class="btn btn-verde" onclick="addMatchManual()">Añadir</button>
+        </div>
+
+        <div class="divider"></div>
+        <div class="section-label">👥 Jugadores registrados</div>
+        <div id="admin-users-list"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ============================================================
+// ⚙️  CONFIGURACIÓN
+// ============================================================
+const SUPABASE_URL  = 'https://pjdkzpaollxivdoqjstk.supabase.co';
+const SUPABASE_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBqZGt6cGFvbGx4aXZkb3Fqc3RrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3MTc3ODIsImV4cCI6MjA5NjI5Mzc4Mn0.LFNdsXR_GgLfmp89Gb-l9jy6I1RLnkVwwvPooeJj9GQ';
+const ADMIN_SECRET  = '2626'; // código secreto para ser admin al registrarse
+// ============================================================
+
+const CLAUDE_API   = 'https://api.anthropic.com/v1/messages';
+const CLAUDE_MODEL = 'claude-sonnet-4-20250514';
+
+let sb, currentUser = null, matches = [], predictions = [], allUsers = [], faseFilter = 'all';
+
+// ─── SUPABASE ────────────────────────────────────────────────
+function initSupabase() {
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+}
+
+// ─── VISTAS LOGIN ────────────────────────────────────────────
+function showView(v) {
+  document.getElementById('view-login').classList.toggle('hidden', v !== 'login');
+  document.getElementById('view-register').classList.toggle('hidden', v !== 'register');
+  document.getElementById('login-error').textContent = '';
+  document.getElementById('register-error').textContent = '';
+}
+
+// ─── LOGIN ───────────────────────────────────────────────────
+async function doLogin() {
+  const pin = document.getElementById('pin-input').value.trim();
+  const err = document.getElementById('login-error');
+  err.textContent = '';
+  if (!pin) { err.textContent = 'Introduce tu PIN'; return; }
+  initSupabase();
+  const { data, error } = await sb.from('users').select('*').eq('pin', pin).single();
+  if (error || !data) { err.textContent = 'PIN incorrecto o usuario no encontrado'; return; }
+  currentUser = data;
+  launchApp();
+}
+document.getElementById('pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+// ─── REGISTRO ────────────────────────────────────────────────
+async function doRegister() {
+  const name     = document.getElementById('reg-name').value.trim();
+  const pin      = document.getElementById('reg-pin').value.trim();
+  const pin2     = document.getElementById('reg-pin2').value.trim();
+  const code     = document.getElementById('reg-admin-code').value.trim();
+  const err      = document.getElementById('register-error');
+  err.textContent = '';
+
+  if (!name)              { err.textContent = 'Escribe tu nombre'; return; }
+  if (!/^\d{4,6}$/.test(pin)) { err.textContent = 'El PIN debe tener entre 4 y 6 números'; return; }
+  if (pin !== pin2)       { err.textContent = 'Los PINs no coinciden'; return; }
+
+  initSupabase();
+
+  // Check PIN not taken
+  const { data: existing } = await sb.from('users').select('pin').eq('pin', pin).single();
+  if (existing) { err.textContent = 'Ese PIN ya está en uso, elige otro'; return; }
+
+  const isAdmin = code === ADMIN_SECRET;
+  const { data, error } = await sb.from('users').insert([{ pin, name, is_admin: isAdmin }]).select().single();
+  if (error) { err.textContent = 'Error al crear cuenta: ' + error.message; return; }
+
+  currentUser = data;
+  showToast('✅ Cuenta creada. ¡Bienvenido, ' + name + '!');
+  launchApp();
+}
+document.getElementById('reg-pin2').addEventListener('keydown', e => { if (e.key === 'Enter') doRegister(); });
+
+// ─── LAUNCH APP ──────────────────────────────────────────────
+async function launchApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('user-label').textContent = currentUser.name;
+  if (currentUser.is_admin) document.getElementById('admin-nav').classList.remove('hidden');
+  await Promise.all([loadMatches(), loadPredictions(), loadUsers()]);
+  renderMatches();
+  renderClasificacion();
+  renderEstadisticas();
+  requestNotifPermission();
+  autoSync();
+}
+
+function doLogout() {
+  currentUser = null;
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('pin-input').value = '';
+  document.getElementById('reg-name').value = '';
+  document.getElementById('reg-pin').value = '';
+  document.getElementById('reg-pin2').value = '';
+  document.getElementById('reg-admin-code').value = '';
+  document.getElementById('admin-nav').classList.add('hidden');
+  showView('login');
+}
+
+// ─── LOAD DATA ───────────────────────────────────────────────
+async function loadMatches() {
+  const { data } = await sb.from('matches').select('*').order('date').order('time');
+  if (data) matches = data;
+}
+async function loadPredictions() {
+  const { data } = await sb.from('predictions').select('*');
+  if (data) predictions = data;
+}
+async function loadUsers() {
+  const { data } = await sb.from('users').select('*').order('name');
+  if (data) allUsers = data;
+}
+
+// ─── TABS ────────────────────────────────────────────────────
+function showTab(tab, btn) {
+  ['partidos','clasificacion','estadisticas','admin'].forEach(t =>
+    document.getElementById('tab-'+t).classList.add('hidden'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.remove('hidden');
+  if (btn) btn.classList.add('active');
+  if (tab === 'clasificacion') renderClasificacion();
+  if (tab === 'estadisticas')  renderEstadisticas();
+  if (tab === 'admin')         renderAdmin();
+}
+function setFaseFilter(fase, el) {
+  faseFilter = fase;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderMatches();
+}
+
+// ─── AI SYNC ─────────────────────────────────────────────────
+async function autoSync() { await runAIFullSync(true); }
+
+async function runAIFullSync(silent = false) {
+  if (!silent) showToast('🤖 Sincronizando con IA...');
+  const today = new Date().toISOString().split('T')[0];
+  const prompt = `Eres un experto en el Mundial FIFA 2026 (EE.UU., Canada y Mexico, junio – julio 2026).
+Devuelve SOLO JSON válido, sin texto extra, sin markdown.
+Hoy es ${today}. Incluye TODOS los partidos del torneo.
+Para resultados: si el partido ya terminó pon marcador en resultReal como "X-Y", si no pon null.
+Para hora usa CEST (UTC+2, hora España).
+Para equipos desconocidos en eliminatorias usa "Ganador Grupo A" etc.
+JSON exacto:
+{"partidos":[{"id":"MC26-001","date":"YYYY-MM-DD","time":"HH:MM","local":"equipo","visitante":"equipo","fase":"Fase de grupos","estadio":"estadio, ciudad","resultReal":null}]}`;
+
+  try {
+    const res = await fetch(CLAUDE_API, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ model:CLAUDE_MODEL, max_tokens:8000,
+        messages:[{role:'user',content:prompt}] })
+    });
+    const data = await res.json();
+    const raw = data.content[0].text.trim();
+    const parsed = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}')+1));
+    await upsertMatches(parsed.partidos);
+    await loadMatches();
+    renderMatches(); renderClasificacion(); renderEstadisticas();
+    document.getElementById('last-update-label').textContent = 'Actualizado: ' + new Date().toLocaleTimeString('es-ES');
+    if (!silent) showToast('✅ ' + parsed.partidos.length + ' partidos sincronizados');
+  } catch(e) {
+    console.error(e);
+    if (!silent) showToast('❌ Error: ' + e.message, true);
+  }
+}
+
+async function runAIResultsOnly() {
+  const played = matches.filter(m => isLocked(m) && !m.result_real);
+  if (!played.length) { showToast('No hay partidos pendientes de resultado'); return; }
+  showToast('📡 Actualizando resultados...');
+  const today = new Date().toISOString().split('T')[0];
+  const lista = played.map(m => `- ${m.id}: ${m.local} vs ${m.visitante} (${m.date} ${m.time})`).join('\n');
+  const prompt = `Mundial FIFA 2026. Hoy: ${today}.
+Devuelve SOLO JSON con resultados de estos partidos ya terminados:
+${lista}
+JSON: {"resultados":[{"id":"MC26-001","resultReal":"2-1"}]}
+Solo incluye partidos con resultado seguro. SOLO JSON.`;
+
+  try {
+    const res = await fetch(CLAUDE_API, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ model:CLAUDE_MODEL, max_tokens:2000,
+        messages:[{role:'user',content:prompt}] })
+    });
+    const data = await res.json();
+    const raw = data.content[0].text.trim();
+    const parsed = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}')+1));
+    let updated = 0;
+    for (const r of parsed.resultados) {
+      await sb.from('matches').update({ result_real: r.resultReal }).eq('id', r.id);
+      updated++;
+    }
+    await loadMatches();
+    renderMatches(); renderClasificacion(); renderEstadisticas();
+    showToast('✅ ' + updated + ' resultados actualizados');
+  } catch(e) { showToast('❌ Error: ' + e.message, true); }
+}
+
+async function upsertMatches(partidos) {
+  const rows = partidos.map(p => ({
+    id: p.id, date: p.date, time: p.time, local: p.local,
+    visitante: p.visitante, fase: p.fase, estadio: p.estadio || '',
+    result_real: p.resultReal || null
+  }));
+  for (let i = 0; i < rows.length; i += 50)
+    await sb.from('matches').upsert(rows.slice(i,i+50), { onConflict:'id', ignoreDuplicates:false });
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────
+function isLocked(m) {
+  return new Date() >= new Date(m.date + 'T' + m.time + ':00');
+}
+function getUserPred(matchId) {
+  return predictions.find(p => p.match_id === matchId && p.user_pin === currentUser.pin) || null;
+}
+function calcPoints(pred, real) {
+  if (!pred || !real) return null;
+  const [rL, rV] = real.split('-').map(Number);
+  if (pred.pred_local === rL && pred.pred_visitante === rV) return 3;
+  const pw = pred.pred_local > pred.pred_visitante ? 'L' : pred.pred_local < pred.pred_visitante ? 'V' : 'E';
+  const rw = rL > rV ? 'L' : rL < rV ? 'V' : 'E';
+  return pw === rw ? 1 : 0;
+}
+
+// ─── RENDER MATCHES ──────────────────────────────────────────
+function renderMatches() {
+  const container = document.getElementById('matches-container');
+  let filtered = faseFilter === 'all' ? matches : matches.filter(m => m.fase === faseFilter);
+  if (!filtered.length) {
+    container.innerHTML = '<div class="no-data">No hay partidos aquí todavía.<br>La IA los añadirá automáticamente cuando estén disponibles.</div>';
+    return;
+  }
+  const byDate = {};
+  filtered.forEach(m => { if (!byDate[m.date]) byDate[m.date]=[]; byDate[m.date].push(m); });
+  let html = '';
+  Object.keys(byDate).sort().forEach(date => {
+    const d = new Date(date+'T12:00:00');
+    const label = d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+    const isToday = new Date().toDateString() === d.toDateString();
+    html += `<div class="day-header">${label.toUpperCase()}${isToday?' 🔴 HOY':''}</div>`;
+    byDate[date].sort((a,b)=>a.time.localeCompare(b.time)).forEach(match => {
+      const locked = isLocked(match);
+      const pred = getUserPred(match.id);
+      const pts = match.result_real ? calcPoints(pred, match.result_real) : null;
+      const cardClass = pts===3 ? 'exact' : locked ? 'locked' : '';
+      const badge = locked ? `<span class="locked-badge">🔒 Cerrado</span>` : `<span class="open-badge">🟢 Abierto</span>`;
+      let ptsHtml = '';
+      if (pts===3) ptsHtml='<span class="punt-3">🎯 +3 exacto</span>';
+      else if (pts===1) ptsHtml='<span class="punt-1">✔️ +1 ganador</span>';
+      else if (pts===0 && match.result_real) ptsHtml='<span class="punt-0">❌ 0 pts</span>';
+      const pL = pred ? pred.pred_local : '';
+      const pV = pred ? pred.pred_visitante : '';
+      html += `
+      <div class="match-card ${cardClass}">
+        <div class="match-header">
+          <div>
+            <div class="match-teams">${match.local} vs ${match.visitante}</div>
+            <div class="match-meta">${match.fase}${match.estadio?' · '+match.estadio:''}</div>
+          </div>
+          <div style="text-align:right;flex-shrink:0">
+            <div style="font-size:0.78rem;color:var(--muted)">${match.time.slice(0,5)} h</div>
+            ${badge}
+          </div>
+        </div>
+        <div class="score-row">
+          <div class="score-team">${match.local}</div>
+          <div class="score-inputs">
+            <input type="number" min="0" max="30" value="${pL}" id="sl-${match.id}" ${locked?'disabled':''}>
+            <span class="sep">–</span>
+            <input type="number" min="0" max="30" value="${pV}" id="sv-${match.id}" ${locked?'disabled':''}>
+          </div>
+          <div class="score-team">${match.visitante}</div>
+          ${!locked?`<button class="save-btn" onclick="savePredUI('${match.id}')">Guardar</button>`:''}
+          ${match.result_real?`<span class="real-result">⚽ ${match.result_real}</span>`:''}
+          ${ptsHtml}
+        </div>
+      </div>`;
+    });
+  });
+  container.innerHTML = html;
+}
+
+// ─── SAVE PREDICTION ─────────────────────────────────────────
+async function savePredUI(matchId) {
+  const l = document.getElementById('sl-'+matchId).value;
+  const v = document.getElementById('sv-'+matchId).value;
+  if (l===''||v==='') { showToast('Introduce ambos marcadores'); return; }
+  const match = matches.find(m=>m.id===matchId);
+  if (!match||isLocked(match)) { showToast('🔒 Partido cerrado'); return; }
+  const row = { match_id:matchId, user_pin:currentUser.pin, user_name:currentUser.name,
+    pred_local:parseInt(l), pred_visitante:parseInt(v) };
+  const { error } = await sb.from('predictions').upsert(row,{onConflict:'match_id,user_pin'});
+  if (error) { showToast('❌ Error al guardar',true); return; }
+  await loadPredictions();
+  renderMatches(); renderClasificacion(); renderEstadisticas();
+  showToast('✅ Predicción guardada');
+}
+
+// ─── CLASIFICACION ───────────────────────────────────────────
+function renderClasificacion() {
+  const tbody = document.getElementById('tabla-body');
+  if (!tbody) return;
+  const rows = allUsers.map(user => {
+    let pts=0,exact=0,winner=0,miss=0,total=0;
+    matches.forEach(m => {
+      if (!m.result_real) return;
+      const pred = predictions.find(p=>p.match_id===m.id&&p.user_pin===user.pin);
+      if (!pred) return;
+      total++;
+      const p = calcPoints(pred, m.result_real);
+      pts+=p; if(p===3)exact++; else if(p===1)winner++; else miss++;
+    });
+    return {...user,pts,exact,winner,miss,total};
+  });
+  rows.sort((a,b)=>b.pts-a.pts||b.exact-a.exact||b.winner-a.winner);
+  const posC=['pos-gold','pos-silver','pos-bronze'];
+  let html='';
+  rows.forEach((r,i)=>{
+    const mine = r.pin===currentUser.pin;
+    html+=`<tr${mine?' style="background:rgba(0,200,122,0.04)"':''}>
+      <td><span class="pos-num ${posC[i]||''}">${i+1}</span></td>
+      <td><span style="font-weight:600">${r.name}${mine?' 👤':''}</span></td>
+      <td><span class="pts-big">${r.pts}</span></td>
+      <td style="color:var(--verde)">${r.exact}</td>
+      <td style="color:var(--amarillo)">${r.winner}</td>
+      <td style="color:var(--rojo)">${r.miss}</td>
+      <td style="color:var(--muted)">${r.total}</td>
+    </tr>`;
+  });
+  tbody.innerHTML = html||'<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:2rem">Sin datos todavía</td></tr>';
+}
+
+// ─── ESTADISTICAS ────────────────────────────────────────────
+function renderEstadisticas() {
+  const container = document.getElementById('stats-container');
+  if (!container) return;
+  let gE=0,gW=0,gM=0,gT=0;
+  const playerStats = allUsers.map(user => {
+    let exact=0,winner=0,miss=0,total=0;
+    matches.forEach(m => {
+      if (!m.result_real) return;
+      const pred = predictions.find(p=>p.match_id===m.id&&p.user_pin===user.pin);
+      if (!pred) return;
+      total++;gT++;
+      const p=calcPoints(pred,m.result_real);
+      if(p===3){exact++;gE++;} else if(p===1){winner++;gW++;} else{miss++;gM++;}
+    });
+    return {name:user.name,exact,winner,miss,total,pts:exact*3+winner};
+  }).filter(p=>p.total>0);
+
+  if (!gT) {
+    container.innerHTML='<div class="no-data">Sin datos todavía.<br>Las estadísticas aparecen cuando hay predicciones y resultados reales.</div>';
+    return;
+  }
+  let html=`
+  <div class="card" style="margin-bottom:1rem">
+    <div class="card-title">📊 Resumen global</div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-num" style="color:var(--verde)">${gE}</div><div class="stat-label">Exactos</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--amarillo)">${gW}</div><div class="stat-label">Ganador ✔️</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--rojo)">${gM}</div><div class="stat-label">Fallos</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--text)">${gT}</div><div class="stat-label">Total pred.</div></div>
+    </div>
+  </div>
+  <div class="card"><div class="card-title">👤 Por jugador</div>`;
+  playerStats.sort((a,b)=>b.pts-a.pts).forEach(p=>{
+    const wE=p.total?Math.round(p.exact/p.total*100):0;
+    const wW=p.total?Math.round(p.winner/p.total*100):0;
+    html+=`<div class="player-stats-row">
+      <div class="player-tag">${p.name}</div>
+      <div class="bar-wrap">
+        <div class="bar-row">
+          ${wE>0?`<div class="bar-exact" style="width:${wE}%"></div>`:''}
+          ${wW>0?`<div class="bar-winner" style="width:${wW}%"></div>`:''}
+          <div class="bar-miss"></div>
+        </div>
+        <div class="bar-labels">
+          <span><span class="dot" style="background:var(--verde)"></span>${p.exact} exactos</span>
+          <span><span class="dot" style="background:var(--amarillo)"></span>${p.winner} ganador</span>
+          <span><span class="dot" style="background:rgba(226,75,74,0.5)"></span>${p.miss} fallos</span>
+        </div>
+      </div>
+      <div style="font-family:'Bebas Neue';font-size:1.4rem;color:var(--verde);min-width:40px;text-align:right">${p.pts}</div>
+    </div>`;
+  });
+  html+='</div>';
+  container.innerHTML=html;
+}
+
+// ─── ADMIN ───────────────────────────────────────────────────
+async function renderAdmin() {
+  await loadUsers();
+  const el = document.getElementById('admin-users-list');
+  if (!el) return;
+  let html='<table style="width:100%;font-size:0.85rem;border-collapse:collapse">';
+  allUsers.forEach(u=>{
+    let pts=0,total=0;
+    matches.forEach(m=>{
+      if(!m.result_real)return;
+      const pred=predictions.find(p=>p.match_id===m.id&&p.user_pin===u.pin);
+      if(!pred)return; total++; pts+=calcPoints(pred,m.result_real);
+    });
+    html+=`<tr style="border-bottom:1px solid var(--border)">
+      <td style="padding:0.5rem 0">${u.name}${u.is_admin?' 👑':''}</td>
+      <td style="padding:0.5rem;font-family:monospace;color:var(--muted)">${u.pin}</td>
+      <td style="padding:0.5rem;color:var(--verde)">${pts} pts</td>
+      <td style="padding:0.5rem;color:var(--muted)">${total} pred.</td>
+    </tr>`;
+  });
+  html+='</table>';
+  el.innerHTML=html;
+}
+
+async function addMatchManual() {
+  const fecha=document.getElementById('a-fecha').value;
+  const hora=document.getElementById('a-hora').value;
+  const local=document.getElementById('a-local').value.trim();
+  const vis=document.getElementById('a-visitante').value.trim();
+  const fase=document.getElementById('a-fase').value;
+  const estadio=document.getElementById('a-estadio').value.trim();
+  if(!fecha||!hora||!local||!vis){showToast('Rellena fecha, hora, local y visitante');return;}
+  const id='MAN-'+Date.now();
+  const{error}=await sb.from('matches').insert([{id,date:fecha,time:hora,local,visitante:vis,fase,estadio,result_real:null}]);
+  if(error){showToast('❌ Error: '+error.message,true);return;}
+  await loadMatches(); renderMatches();
+  showToast('✅ Partido añadido');
+  ['a-fecha','a-hora','a-local','a-visitante','a-estadio'].forEach(id=>{document.getElementById(id).value='';});
+}
+
+// ─── NOTIFICACIONES ──────────────────────────────────────────
+async function requestNotifPermission() {
+  if('Notification'in window&&Notification.permission==='default')
+    await Notification.requestPermission();
+}
+
+// ─── TOAST ───────────────────────────────────────────────────
+function showToast(msg, isError=false) {
+  const t=document.createElement('div');
+  t.className='toast'+(isError?' error':'');
+  t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),3500);
+}
+</script>
+</body>
+</html>
